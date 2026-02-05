@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Memory Game</title>
+
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .container {
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    width: 460px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  }
+
+  h1 {
+    margin-bottom: 10px;
+  }
+
+  .controls {
+    margin-bottom: 15px;
+  }
+
+  select, button {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+  }
+
+  button {
+    background: #4f46e5;
+    color: white;
+    cursor: pointer;
+    border: none;
+    margin-left: 8px;
+  }
+
+  button:hover {
+    background: #4338ca;
+  }
+
+  .score {
+    margin: 10px 0 15px;
+    font-weight: 600;
+  }
+
+  .game-board {
+    display: grid;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  .card {
+    width: 70px;
+    height: 70px;
+    background: #4f46e5;
+    color: white;
+    font-size: 32px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.3s, background 0.3s;
+    user-select: none;
+  }
+
+  .card:hover {
+    transform: scale(1.05);
+  }
+
+  .card.revealed {
+    background: #e0e7ff;
+    color: #111;
+    cursor: default;
+    transform: none;
+  }
+
+  .card.matched {
+    background: #22c55e;
+    color: white;
+    cursor: default;
+  }
+
+  .message {
+    margin-top: 15px;
+    font-weight: 600;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Memory Game</h1>
+
+  <div class="controls">
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium">Medium</option>
+      <option value="hard">Hard</option>
+    </select>
+    <button onclick="startGame()">Start Game</button>
+  </div>
+
+  <div class="score">Score: <span id="score">100</span></div>
+
+  <div class="game-board" id="gameBoard"></div>
+
+  <div class="message" id="message"></div>
+
+<div class="message" id="message"></div>
+
+<div class="message" id="message"></div>
+
+<div class="footer">
+  <a href="https://github.com/Charanreddy26" target="_blank" rel="noopener noreferrer">
+    created by Devicharan Reddy R
+  </a>
+</div>
+
+</div>
+
+
+<script>
+  const allSymbols = [
+    'α','β','γ','δ','ε','ζ','η','θ',
+    'ι','κ','λ','μ','ν','ξ','ο','π'
+  ];
+  
+
+  let firstCard = null;
+  let secondCard = null;
+  let score = 100;
+  let matchedPairs = 0;
+  let totalPairs = 0;
+
+  const board = document.getElementById("gameBoard");
+  const scoreDisplay = document.getElementById("score");
+  const message = document.getElementById("message");
+
+  function startGame() {
+    board.innerHTML = "";
+    message.innerText = "";
+    score = 100;
+    matchedPairs = 0;
+    firstCard = null;
+    secondCard = null;
+    scoreDisplay.innerText = score;
+
+    const difficulty = document.getElementById("difficulty").value;
+
+    let pairs, columns;
+
+    if (difficulty === "easy") {
+      pairs = 8;
+      columns = 4;
+    } else if (difficulty === "medium") {
+      pairs = 10;
+      columns = 5;
+    } else {
+      pairs = 12;
+      columns = 6;
+    }
+
+    totalPairs = pairs;
+    board.style.gridTemplateColumns = `repeat(${columns}, 70px)`;
+
+    let symbols = allSymbols.slice(0, pairs);
+    let cards = [...symbols, ...symbols];
+    cards.sort(() => Math.random() - 0.5);
+
+    cards.forEach(symbol => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.dataset.symbol = symbol;
+      card.innerText = "?";
+
+      card.onclick = () => handleCardClick(card, symbol);
+      board.appendChild(card);
+    });
+  }
+
+  function handleCardClick(card, symbol) {
+    if (
+      card.classList.contains("revealed") ||
+      card.classList.contains("matched") ||
+      secondCard
+    ) return;
+
+    card.classList.add("revealed");
+    card.innerText = symbol;
+
+    if (!firstCard) {
+      firstCard = card;
+    } else {
+      secondCard = card;
+      checkMatch();
+    }
+  }
+
+  function checkMatch() {
+    if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+      firstCard.classList.add("matched");
+      secondCard.classList.add("matched");
+      matchedPairs++;
+      reset();
+
+      if (matchedPairs === totalPairs) {
+        message.innerText = "🎉 You won the game!";
+      }
+    } else {
+      score -= 4;
+      scoreDisplay.innerText = score;
+
+      setTimeout(() => {
+        firstCard.classList.remove("revealed");
+        secondCard.classList.remove("revealed");
+        firstCard.innerText = "?";
+        secondCard.innerText = "?";
+        reset();
+
+        if (score <= 0) {
+          message.innerText = "❌ Game Over! Score reached 0";
+          disableBoard();
+        }
+      }, 700);
+    }
+  }
+
+  function reset() {
+    firstCard = null;
+    secondCard = null;
+  }
+
+  function disableBoard() {
+    document.querySelectorAll(".card").forEach(c => c.style.pointerEvents = "none");
+  }
+</script>
+
+</body>
+</html>
