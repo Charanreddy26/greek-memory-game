@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Memory Game</title>
+<title>Greek Memory Game</title>
 
 <style>
+  * { box-sizing: border-box; }
+
   body {
     margin: 0;
     min-height: 100vh;
@@ -17,49 +19,70 @@
 
   .container {
     background: white;
-    padding: 30px;
-    border-radius: 16px;
-    width: 460px;
-    text-align: center;
+    padding: 28px 30px;
+    border-radius: 18px;
+    width: 500px;
     box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    position: relative;
   }
 
-  h1 {
-    margin-bottom: 10px;
+  /* MENU BAR */
+  .menu-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
   }
 
-  .controls {
-    margin-bottom: 15px;
+  .logo {
+    font-size: 18px;
+    font-weight: 700;
+    color: #333;
+  }
+
+  .menu-actions {
+    display: flex;
+    gap: 8px;
   }
 
   select, button {
-    padding: 8px 12px;
+    padding: 7px 10px;
     border-radius: 8px;
+    font-size: 13px;
     border: 1px solid #ccc;
-    font-size: 14px;
   }
 
   button {
     background: #4f46e5;
     color: white;
-    cursor: pointer;
     border: none;
-    margin-left: 8px;
+    cursor: pointer;
   }
 
   button:hover {
     background: #4338ca;
   }
 
+  button.secondary {
+    background: #e5e7eb;
+    color: #111;
+  }
+
+  button.secondary:hover {
+    background: #d1d5db;
+  }
+
   .score {
-    margin: 10px 0 15px;
+    text-align: center;
     font-weight: 600;
+    margin: 10px 0;
   }
 
   .game-board {
     display: grid;
     gap: 12px;
     justify-content: center;
+    margin-top: 10px;
   }
 
   .card {
@@ -73,13 +96,11 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.3s, background 0.3s;
     user-select: none;
+    transition: transform 0.3s, background 0.3s;
   }
 
-  .card:hover {
-    transform: scale(1.05);
-  }
+  .card:hover { transform: scale(1.05); }
 
   .card.revealed {
     background: #e0e7ff;
@@ -95,8 +116,58 @@
   }
 
   .message {
-    margin-top: 15px;
+    text-align: center;
     font-weight: 600;
+    margin-top: 10px;
+  }
+
+  /* OVERLAYS */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+
+  .hidden { display: none; }
+
+  .overlay-content {
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+  }
+
+  .overlay-content h2 {
+    font-size: 34px;
+    margin-bottom: 10px;
+  }
+
+  .overlay-content p {
+    font-size: 16px;
+    color: #555;
+    margin-bottom: 20px;
+  }
+
+  /* FOOTER */
+  .footer {
+    margin-top: 18px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .footer a {
+    color: #888;
+    text-decoration: none;
+  }
+
+  .footer a:hover {
+    color: #4f46e5;
+    text-decoration: underline;
   }
 </style>
 </head>
@@ -104,42 +175,47 @@
 <body>
 
 <div class="container">
-  <h1>Memory Game</h1>
 
-  <div class="controls">
-    <select id="difficulty">
-      <option value="easy">Easy</option>
-      <option value="medium">Medium</option>
-      <option value="hard">Hard</option>
-    </select>
-    <button onclick="startGame()">Start Game</button>
+  <!-- MENU BAR -->
+  <div class="menu-bar">
+    <div class="logo">Greek Memory Game</div>
+    <div class="menu-actions">
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+      <button onclick="startGame()">Start</button>
+      <button class="secondary" onclick="restartGame()">Restart</button>
+    </div>
   </div>
 
   <div class="score">Score: <span id="score">100</span></div>
 
   <div class="game-board" id="gameBoard"></div>
-
   <div class="message" id="message"></div>
 
-<div class="message" id="message"></div>
-
-<div class="message" id="message"></div>
-
-<div class="footer">
-  <a href="https://github.com/Charanreddy26" target="_blank" rel="noopener noreferrer">
-    created by Devicharan Reddy R
-  </a>
+  <div class="footer">
+    <a href="https://github.com/Charanreddy26" target="_blank" rel="noopener noreferrer">
+      created by Devicharan Reddy R
+    </a>
+  </div>
 </div>
 
+<!-- WIN OVERLAY -->
+<div id="winOverlay" class="overlay hidden">
+  <div class="overlay-content">
+    <h2>🎉 Congratulations!</h2>
+    <p>You matched all the cards</p>
+    <button onclick="restartGame()">Play Again</button>
+  </div>
 </div>
-
 
 <script>
   const allSymbols = [
     'α','β','γ','δ','ε','ζ','η','θ',
     'ι','κ','λ','μ','ν','ξ','ο','π'
   ];
-  
 
   let firstCard = null;
   let secondCard = null;
@@ -150,29 +226,31 @@
   const board = document.getElementById("gameBoard");
   const scoreDisplay = document.getElementById("score");
   const message = document.getElementById("message");
+  const winOverlay = document.getElementById("winOverlay");
+  const difficultySelect = document.getElementById("difficulty");
 
   function startGame() {
     board.innerHTML = "";
     message.innerText = "";
+    winOverlay.classList.add("hidden");
+
     score = 100;
     matchedPairs = 0;
     firstCard = null;
     secondCard = null;
     scoreDisplay.innerText = score;
 
-    const difficulty = document.getElementById("difficulty").value;
+    const difficulty = difficultySelect.value;
+    difficultySelect.disabled = true;
 
     let pairs, columns;
 
     if (difficulty === "easy") {
-      pairs = 8;
-      columns = 4;
+      pairs = 8; columns = 4;
     } else if (difficulty === "medium") {
-      pairs = 10;
-      columns = 5;
+      pairs = 10; columns = 5;
     } else {
-      pairs = 12;
-      columns = 6;
+      pairs = 12; columns = 6;
     }
 
     totalPairs = pairs;
@@ -185,15 +263,15 @@
     cards.forEach(symbol => {
       const card = document.createElement("div");
       card.className = "card";
-      card.dataset.symbol = symbol;
       card.innerText = "?";
+      card.dataset.symbol = symbol;
 
-      card.onclick = () => handleCardClick(card, symbol);
+      card.onclick = () => handleCardClick(card);
       board.appendChild(card);
     });
   }
 
-  function handleCardClick(card, symbol) {
+  function handleCardClick(card) {
     if (
       card.classList.contains("revealed") ||
       card.classList.contains("matched") ||
@@ -201,7 +279,7 @@
     ) return;
 
     card.classList.add("revealed");
-    card.innerText = symbol;
+    card.innerText = card.dataset.symbol;
 
     if (!firstCard) {
       firstCard = card;
@@ -216,10 +294,11 @@
       firstCard.classList.add("matched");
       secondCard.classList.add("matched");
       matchedPairs++;
-      reset();
+      resetCards();
 
       if (matchedPairs === totalPairs) {
-        message.innerText = "🎉 You won the game!";
+        difficultySelect.disabled = false;
+        winOverlay.classList.remove("hidden");
       }
     } else {
       score -= 4;
@@ -230,23 +309,30 @@
         secondCard.classList.remove("revealed");
         firstCard.innerText = "?";
         secondCard.innerText = "?";
-        reset();
+        resetCards();
 
         if (score <= 0) {
-          message.innerText = "❌ Game Over! Score reached 0";
+          scoreDisplay.innerText = 0;
+          message.innerText = "❌ Game Over!";
           disableBoard();
+          difficultySelect.disabled = false;
         }
       }, 700);
     }
   }
 
-  function reset() {
+  function resetCards() {
     firstCard = null;
     secondCard = null;
   }
 
   function disableBoard() {
     document.querySelectorAll(".card").forEach(c => c.style.pointerEvents = "none");
+  }
+
+  function restartGame() {
+    difficultySelect.disabled = false;
+    startGame();
   }
 </script>
 
